@@ -1,0 +1,17 @@
+# Base image - install required libs before copying app code
+FROM python:3.8
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install -r requirements.txt
+
+COPY templates /app/templates
+
+COPY flask_app.py /app/app.py
+
+RUN mkdir -p /app/logs
+
+EXPOSE 5000
+
+CMD ["python", "app.py", Debug=True]

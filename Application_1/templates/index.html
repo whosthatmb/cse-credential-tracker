@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credential Rotation Tracker</title>
+</head>
+<body>
+    <h1>Tracked Credentials</h1>
+    <p>Sorted soonest-expiring first.</p>
+
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Name</th>
+            <th>Expires</th>
+            <th>Action</th>
+        </tr>
+        {% for name, info in registry %}
+        <tr>
+            <td>{{ name }}</td>
+            <td>{{ info.expires }}</td>
+            <td>
+                <form action="/rotate/{{ name }}" method="POST">
+                    <input type="submit" value="Rotate">
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>

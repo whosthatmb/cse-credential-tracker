@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revoke Credential</title>
+</head>
+<body>
+    <h1>Revoke a Credential</h1>
+
+    <form action="/revoke/{{ name }}" method="POST">
+        <p>This will revoke <strong>{{ name }}</strong> at the downstream system.</p>
+        <input type="submit" value="Revoke">
+    </form>
+
+    <p><a href="/">Back to Home</a></p>
+</body>
+</html>

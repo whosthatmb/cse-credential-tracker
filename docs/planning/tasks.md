@@ -1,7 +1,7 @@
 # Project Plan: Credential Tracker Security Assessment
 
 **Deadline:** Thu 10 Dec 2026, 14:00 (target submission: 9 Dec)
-**Team:** A (Infrastructure): <Name A> | B (Application): <Name B>
+**Team:** A (Infrastructure): <Youssef> | B (Application): <Monssef>
 
 ## Ownership
 

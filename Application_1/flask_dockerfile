@@ -14,4 +14,4 @@ RUN mkdir -p /app/logs
 
 EXPOSE 5000
 
-CMD ["python", "app.py", Debug=True]
+CMD ["python", "app.py"]

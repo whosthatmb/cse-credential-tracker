@@ -1,7 +1,6 @@
 import os
-import time
-import hashlib
 import logging
+import secrets
 
 from flask import Flask, render_template, request, jsonify
 
@@ -45,7 +44,7 @@ def rotate(name):
         return jsonify({"error": "unknown credential"}), 404
 
     # Derive the replacement value and hash it for a fixed-length secret
-    new_value = hashlib.sha256(str(time.time()).encode()).hexdigest()
+    new_value = secrets.token_hex(32)
 
     REGISTRY[name]["value"] = new_value
     REGISTRY[name]["expires"] = "1/1/2027"

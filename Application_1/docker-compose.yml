@@ -15,5 +15,13 @@ services:
       dockerfile: nginx_dockerfile
     ports:
       - "127.0.0.1:8443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
     depends_on:
       - flask
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

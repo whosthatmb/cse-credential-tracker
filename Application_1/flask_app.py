@@ -26,8 +26,8 @@ logging.basicConfig(level=logging.INFO,
 ROTATION_PERIOD_DAYS = 90
 # In-memory registry of tracked credentials (PoC only)
 REGISTRY = {
-    "payments-api-key": {"value": "sk_live_PLACEHOLDER", "expires": date(2026, 12, 5)},
-    "partner-tls-cert": {"value": "-----BEGIN CERTIFICATE-----PLACEHOLDER-----END CERTIFICATE-----", "expires": date(2026, 9, 20)},
+    "payments-api-key": {"value": os.environ["PAYMENTS_API_KEY"], "expires": date(2026, 12, 5)},
+    "partner-tls-cert": {"value": os.environ["PARTNER_TLS_CERT"], "expires": date(2026, 9, 20)},
 }
 
 def csrf_token():

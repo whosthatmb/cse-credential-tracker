@@ -1,6 +1,8 @@
 
 services:
   flask:
+    env_file:
+      .env
     build:
       context: .
       dockerfile: flask_dockerfile

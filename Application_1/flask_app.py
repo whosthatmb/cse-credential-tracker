@@ -35,6 +35,11 @@ def csrf_token():
         session['_csrf_token'] = secrets.token_hex(32)
     return session['_csrf_token']
 
+def audit(action, outcome, credential=None):
+    user = 'admin' if session.get('admin') else 'anonymous'
+    ip = request.headers.get('X-Real-IP', request.remote_addr)
+    app.logger.info(f"AUDIT user={user} ip={ip} action={action} credential={credential!r} outcome={outcome}")
+
 @app.before_request
 def check_csrf():
     if request.method == 'POST':
@@ -48,6 +53,7 @@ app.jinja_env.globals['csrf_token'] = csrf_token
 def require_admin(view):
     def wrapped(*args, **kwargs):
         if not session.get('admin'):
+            audit('rotate', 'denied', kwargs.get('name'))
             return jsonify({"error": "admin access required"}), 403
         return view(*args, **kwargs)
     wrapped.__name__ = view.__name__
@@ -66,7 +72,9 @@ def login():
         if check_password_hash(ADMIN_PASSWORD_HASH, request.form.get('password', '')):
             session.clear()
             session['admin'] = True
+            audit('login', 'success')
             return redirect(url_for('index'))
+        audit('login', 'failure')
         return render_template('login.html', error='Invalid password'), 401
     return render_template('login.html')
 
@@ -74,6 +82,7 @@ def login():
 @require_admin
 def rotate(name):
     if name not in REGISTRY:
+        audit('rotate', 'unknown_credential', name)
         return jsonify({"error": "unknown credential"}), 404
 
     # Derive the replacement value and hash it for a fixed-length secret
@@ -82,7 +91,7 @@ def rotate(name):
     REGISTRY[name]["value"] = new_value
     REGISTRY[name]["expires"] = date.today() + timedelta(days=ROTATION_PERIOD_DAYS)
 
-    app.logger.info(f"Rotated credential '{name}'")
+    audit('rotate', 'success', name)
 
     return jsonify({"status": "rotated", "name": name}), 200
 

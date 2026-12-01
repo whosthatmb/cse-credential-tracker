@@ -22,6 +22,7 @@
             <td>{{ info.expires }}</td>
             <td>
                 <form action="/rotate/{{ name }}" method="POST">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="submit" value="Rotate">
                 </form>
             </td>

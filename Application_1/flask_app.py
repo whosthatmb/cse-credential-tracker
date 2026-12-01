@@ -82,7 +82,7 @@ def rotate(name):
     REGISTRY[name]["value"] = new_value
     REGISTRY[name]["expires"] = date.today() + timedelta(days=ROTATION_PERIOD_DAYS)
 
-    app.logger.info(f"Rotated credential '{name}', new value {new_value}")
+    app.logger.info(f"Rotated credential '{name}'")
 
     return jsonify({"status": "rotated", "name": name}), 200
 

@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 import os
 import logging
 import secrets
@@ -14,10 +15,12 @@ logging.basicConfig(level=logging.INFO,
                         logging.StreamHandler()
                     ])
 
+#credential are rotated every 90 days
+ROTATION_PERIOD_DAYS = 90
 # In-memory registry of tracked credentials (PoC only)
 REGISTRY = {
-    "payments-api-key": {"value": "sk_live_PLACEHOLDER", "expires": "12/5/2026"},
-    "partner-tls-cert": {"value": "-----BEGIN CERTIFICATE-----PLACEHOLDER-----END CERTIFICATE-----", "expires": "9/20/2026"},
+    "payments-api-key": {"value": "sk_live_PLACEHOLDER", "expires": date(2026, 12, 5)},
+    "partner-tls-cert": {"value": "-----BEGIN CERTIFICATE-----PLACEHOLDER-----END CERTIFICATE-----", "expires": date(2026, 9, 20)},
 }
 
 
@@ -47,7 +50,7 @@ def rotate(name):
     new_value = secrets.token_hex(32)
 
     REGISTRY[name]["value"] = new_value
-    REGISTRY[name]["expires"] = "1/1/2027"
+    REGISTRY[name]["expires"] = date.today() + timedelta(days=ROTATION_PERIOD_DAYS)
 
     app.logger.info(f"Rotated credential '{name}', new value {new_value}")
 

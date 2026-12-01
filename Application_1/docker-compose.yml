@@ -1,4 +1,3 @@
-
 services:
   flask:
     build:
@@ -9,16 +8,47 @@ services:
     expose:
       - "5000"
 
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+
   nginx:
     build:
       context: .
       dockerfile: nginx_dockerfile
     ports:
-      - "127.0.0.1:8443:443"
+      - "127.0.0.1:8443:8443"
     volumes:
       - ./certs:/etc/nginx/certs:ro
+    group_add:
+      - "10002"
     depends_on:
       - flask
+
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,size=32m,uid=101,gid=101,mode=0750
+
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
 
     logging:
       driver: "json-file"

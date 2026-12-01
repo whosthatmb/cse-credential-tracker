@@ -6,3 +6,8 @@ certs/
 *.mp4
 *.mov
 *.zip
+
+# Temporary editor files
+*.swp
+*.swo
+*~

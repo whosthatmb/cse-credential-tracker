@@ -11,3 +11,6 @@ certs/
 *.swp
 *.swo
 *~
+
+# Jenkins local testing environment
+ci-cd/test-environment/

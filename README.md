@@ -157,3 +157,81 @@ and exit code 1 when a check fails.
 
 Latest verified result: 25/25 checks passed
 (1 December 2026).
+
+## CI/CD Security Pipeline (Jenkins)
+
+### Overview
+
+Jenkins provides an automated CI/CD security pipeline
+for the Credential Rotation Tracker application.
+
+The pipeline retrieves the application from GitHub,
+validates its configuration, builds Docker images,
+deploys an isolated test environment and performs
+automated security verification.
+
+### Pipeline Stages
+
+1. Checkout from GitHub
+2. Validate Configuration
+3. Build Docker Images
+4. Deploy Test Environment
+5. HTTPS Health Check
+6. Automated Security Verification
+
+### Security Controls
+
+- Read-only GitHub SSH deploy key.
+- Jenkins running as a non-root user.
+- Jenkins access restricted to localhost.
+- Concurrent pipeline executions disabled.
+- Separate application testing environment.
+- HTTPS certificate and hostname verification.
+- Automated HTTP security header verification.
+- Container privilege and resource limit verification.
+- Private keys excluded from version control.
+- Pipeline failure when security checks fail.
+
+### Verification Results
+
+Jenkins build #10 successfully completed all 25
+automated security checks:
+
+- Total checks: 25
+- Passed: 25
+- Failed: 0
+- Result: SUCCESS
+
+The repository-based pipeline configuration requires
+a final verification run following the latest changes.
+
+### Required Local Configuration
+
+Before running the pipeline, configure:
+
+- Jenkins with Docker and Docker Compose access.
+- GitHub SSH credentials with read-only repository access.
+- A local test certificate and private key.
+- The CI_TEST_DIR parameter pointing to the absolute
+  test environment directory on the Docker host.
+- Correct certificate and log directory permissions.
+- The trusted test certificate at
+  /var/jenkins_home/ci-test.crt.
+- Jenkins connectivity to the CI Docker network.
+
+### Security Limitations
+
+Jenkins requires access to the Docker socket to build
+and deploy containers. This provides elevated control
+over the Docker host and is accepted for the isolated
+university laboratory environment.
+
+A production deployment should use isolated build
+agents and more restrictive Docker access.
+
+The self-signed test certificate is intended for
+laboratory use only.
+
+Passing the automated security checks demonstrates
+that the tested controls are functioning but does
+not guarantee that the application is vulnerability-free.

@@ -3,7 +3,32 @@
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 
-URL="https://localhost:8443"
+URL="${VERIFY_URL:-https://localhost:8443}"
+CERT_FILE="${VERIFY_CERT:-certs/nginx.crt}"
+
+compose() {
+    if [ -n "${VERIFY_COMPOSE_FILE:-}" ]; then
+        docker compose -p "$VERIFY_PROJECT" \
+            -f "$VERIFY_COMPOSE_FILE" "$@"
+    else
+        docker compose "$@"
+    fi
+}
+
+https_curl() {
+    local args=()
+
+    if [ -n "${VERIFY_CERT:-}" ]; then
+        args+=(--cacert "$VERIFY_CERT")
+    fi
+
+    if [ -n "${VERIFY_CONNECT_TO:-}" ]; then
+        args+=(--connect-to "$VERIFY_CONNECT_TO")
+    fi
+
+    curl "${args[@]}" "$@"
+}
+
 PASSED=0
 FAILED=0
 
@@ -28,8 +53,8 @@ date
 echo
 
 # Identify running containers
-FLASK=$(docker compose ps -q flask)
-NGINX=$(docker compose ps -q nginx)
+FLASK=$(compose ps -q flask)
+NGINX=$(compose ps -q nginx)
 
 if [ -z "$FLASK" ] || [ -z "$NGINX" ]; then
     echo "ERROR: Start both containers first."
@@ -40,13 +65,13 @@ fi
 echo "--- HTTPS and Certificate Security ---"
 
 check "Trusted HTTPS connection" \
-    curl -fsS --max-time 10 "$URL"
+    https_curl -fsS --max-time 10 "$URL"
 
 check "Certificate hostname validation" \
-    openssl x509 -in certs/nginx.crt \
+    openssl x509 -in "$CERT_FILE" \
     -noout -checkhost localhost
 
-HEADERS=$(curl -fsSI --max-time 10 "$URL") || HEADERS=""
+HEADERS=$(https_curl -fsSI --max-time 10 "$URL") || HEADERS=""
 
 # HTTP security headers
 echo
@@ -73,10 +98,10 @@ echo "--- Container Security ---"
 
 for service in flask nginx; do
 
-    CID=$(docker compose ps -q "$service")
+    CID=$(compose ps -q "$service")
 
     check "$service runs as non-root" \
-        docker compose exec -T "$service" \
+        compose exec -T "$service" \
         sh -c '[ "$(id -u)" -ne 0 ]'
 
     check "$service capabilities dropped" \

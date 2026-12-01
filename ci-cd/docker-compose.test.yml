@@ -1,0 +1,46 @@
+services:
+  flask:
+    image: credential-tracker-ci-flask:latest
+    volumes:
+      - "${CI_TEST_DIR:?CI_TEST_DIR must be set}/logs:/app/logs"
+    expose:
+      - "5000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+
+  nginx:
+    image: credential-tracker-ci-nginx:latest
+    ports:
+      - "127.0.0.1:9443:8443"
+    volumes:
+      - "${CI_TEST_DIR:?CI_TEST_DIR must be set}/certs:/etc/nginx/certs:ro"
+    group_add:
+      - "10002"
+    depends_on:
+      - flask
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,size=32m,uid=101,gid=101,mode=0750
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

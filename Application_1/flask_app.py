@@ -3,11 +3,16 @@ import os
 import logging
 import secrets
 
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, abort
 from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
+app.config.update(
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+)
 ADMIN_PASSWORD_HASH = os.environ["ADMIN_PASSWORD_HASH"]
 #TODO - Need to check what the logging requirements for the STIG are
 logging.basicConfig(level=logging.INFO,
@@ -25,6 +30,20 @@ REGISTRY = {
     "partner-tls-cert": {"value": "-----BEGIN CERTIFICATE-----PLACEHOLDER-----END CERTIFICATE-----", "expires": date(2026, 9, 20)},
 }
 
+def csrf_token():
+    if '_csrf_token' not in session:
+        session['_csrf_token'] = secrets.token_hex(32)
+    return session['_csrf_token']
+
+@app.before_request
+def check_csrf():
+    if request.method == 'POST':
+        expected = session.get('_csrf_token')
+        sent = request.form.get('csrf_token', '')
+        if not expected or not secrets.compare_digest(sent.encode(), expected.encode()):
+            abort(403)
+
+app.jinja_env.globals['csrf_token'] = csrf_token
 
 def require_admin(view):
     def wrapped(*args, **kwargs):

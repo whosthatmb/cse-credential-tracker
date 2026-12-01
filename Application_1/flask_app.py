@@ -3,10 +3,12 @@ import os
 import logging
 import secrets
 
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
-
+app.secret_key = os.environ["FLASK_SECRET_KEY"]
+ADMIN_PASSWORD_HASH = os.environ["ADMIN_PASSWORD_HASH"]
 #TODO - Need to check what the logging requirements for the STIG are
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s %(levelname)s %(name)s %(threadName)s : %(message)s',
@@ -26,7 +28,7 @@ REGISTRY = {
 
 def require_admin(view):
     def wrapped(*args, **kwargs):
-        if request.headers.get('X-Admin') != 'true':
+        if not session.get('admin'):
             return jsonify({"error": "admin access required"}), 403
         return view(*args, **kwargs)
     wrapped.__name__ = view.__name__
@@ -39,6 +41,15 @@ def index():
     upcoming = sorted(REGISTRY.items(), key=lambda item: item[1]["expires"])
     return render_template('index.html', registry=upcoming)
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        if check_password_hash(ADMIN_PASSWORD_HASH, request.form.get('password', '')):
+            session.clear()
+            session['admin'] = True
+            return redirect(url_for('index'))
+        return render_template('login.html', error='Invalid password'), 401
+    return render_template('login.html')
 
 @app.route('/rotate/<name>', methods=['POST'])
 @require_admin

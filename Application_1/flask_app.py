@@ -3,7 +3,7 @@ import os
 import logging
 import secrets
 
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, abort
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, abort, flash, send_from_directory
 from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
@@ -40,6 +40,12 @@ def audit(action, outcome, credential=None):
     ip = request.headers.get('X-Real-IP', request.remote_addr)
     app.logger.info(f"AUDIT user={user} ip={ip} action={action} credential={credential!r} outcome={outcome}")
 
+def done(message, payload):
+    if request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
+        flash(message)
+        return redirect(url_for('index'))
+    return jsonify(payload), 200
+
 @app.before_request
 def check_csrf():
     if request.method == 'POST':
@@ -54,6 +60,9 @@ def require_admin(view):
     def wrapped(*args, **kwargs):
         if not session.get('admin'):
             audit(view.__name__, 'denied', kwargs.get('name'))
+            if request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
+                flash('Please log in as admin to do that.')
+                return redirect(url_for('login'))
             return jsonify({"error": "admin access required"}), 403
         return view(*args, **kwargs)
     wrapped.__name__ = view.__name__
@@ -66,6 +75,10 @@ def index():
     upcoming = sorted(REGISTRY.items(), key=lambda item: item[1]["expires"])
     return render_template('index.html', registry=upcoming)
 
+@app.route('/style.css')
+def stylesheet():
+    return send_from_directory('templates', 'style.css', mimetype='text/css')
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -77,6 +90,13 @@ def login():
         audit('login', 'failure')
         return render_template('login.html', error='Invalid password'), 401
     return render_template('login.html')
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    audit('logout', 'success')
+    session.clear()
+    flash('Logged out.')
+    return redirect(url_for('index'))
 
 @app.route('/rotate/<name>', methods=['POST'])
 @require_admin
@@ -94,7 +114,7 @@ def rotate(name):
 
     audit('rotate', 'success', name)
 
-    return jsonify({"status": "rotated", "name": name}), 200
+    return done("Credential '" + name + "' rotated. New expiry: " + str(REGISTRY[name]["expires"]), {"status": "rotated", "name": name})
 
 @app.route('/revoke/<name>', methods=['POST'])
 @require_admin
@@ -105,7 +125,9 @@ def revoke(name):
 
     REGISTRY[name]["status"] = "revoked"
     audit('revoke', 'success', name)
-    return jsonify({"status": "revoked", "name": name}), 200
+    return done("Credential '" + name + "' revoked.", {"status": "revoked", "name": name})
+
+
 #TODO - Need a way to actually revoke the old value at the downstream system when we rotate
 #@app.route('/revoke/<name>', methods=['POST'])
 #def revoke(name):

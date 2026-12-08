@@ -8,6 +8,7 @@
 <body>
     <h1>Tracked Credentials</h1>
     <p>Sorted soonest-expiring first.</p>
+    <p><a href="/login">Admin login</a></p>
 
     <table border="1" cellpadding="6">
         <tr>
@@ -21,6 +22,7 @@
             <td>{{ info.expires }}</td>
             <td>
                 <form action="/rotate/{{ name }}" method="POST">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="submit" value="Rotate">
                 </form>
             </td>

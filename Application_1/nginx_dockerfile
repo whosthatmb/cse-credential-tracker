@@ -1,5 +1,8 @@
 FROM nginx:alpine
 
+# Apply available operating system package updates
+RUN apk upgrade --no-cache
+
 COPY nginx.conf /etc/nginx/nginx.conf
 
 RUN chown -R nginx:nginx /var/cache/nginx

@@ -1,6 +1,10 @@
 # Base image
 FROM python:3.12-slim-bookworm
 
+# Apply available operating system package updates
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # Install application dependencies

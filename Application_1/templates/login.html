@@ -4,15 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login</title>
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <h1>Admin Login</h1>
-    {% if error %}<p>{{ error }}</p>{% endif %}
-    <form action="/login" method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" autocomplete="current-password" required>
-        <input type="submit" value="Log in">
-    </form>
+    <header class="topbar">
+        <h1>Credential Rotation Tracker</h1>
+        <a href="/">Back to home</a>
+    </header>
+    <main>
+        <div class="card login">
+            <h2>Admin login</h2>
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}<div class="notice">{{ messages[0] }}</div>{% endif %}
+            {% endwith %}
+            {% if error %}<p class="error">{{ error }}</p>{% endif %}
+            <form action="/login" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+                <input type="submit" value="Log in">
+            </form>
+        </div>
+    </main>
 </body>
 </html>

@@ -4,36 +4,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Credential Rotation Tracker</title>
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <h1>Tracked Credentials</h1>
-    <p>Sorted soonest-expiring first.</p>
-    <p><a href="/login">Admin login</a></p>
-
-    <table border="1" cellpadding="6">
-        <tr>
-            <th>Name</th>
-            <th>Expires</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
-        {% for name, info in registry %}
-        <tr>
-            <td>{{ name }}</td>
-            <td>{{ info.expires }}</td>
-            <td>{{ info.status }}</td>
-            <td>
-                <form action="/rotate/{{ name }}" method="POST">
-		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="submit" value="Rotate">
-                </form>
-                <form action="/revoke/{{ name }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="submit" value="Revoke">
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
+    <header class="topbar">
+        <h1>Credential Rotation Tracker</h1>
+        {% if session.get('admin') %}
+        <form action="/logout" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="submit" value="Log out">
+        </form>
+        {% else %}
+        <a href="/login">Admin login</a>
+        {% endif %}
+    </header>
+    <main>
+        <div class="card">
+            {% with messages = get_flashed_messages() %}
+            {% if messages %}<div class="notice">{{ messages[0] }}</div>{% endif %}
+            {% endwith %}
+            <p class="subtitle">Sorted soonest-expiring first.</p>
+            <table>
+                <tr>
+                    <th>Name</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                {% for name, info in registry %}
+                <tr>
+                    <td>{{ name }}</td>
+                    <td>{{ info.expires }}</td>
+                    <td><span class="badge {{ info.status }}">{{ info.status }}</span></td>
+                    <td>
+                        <div class="actions">
+                            <form action="/rotate/{{ name }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="submit" value="Rotate">
+                            </form>
+                            <form action="/revoke/{{ name }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="submit" value="Revoke" class="danger">
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </main>
 </body>
 </html>

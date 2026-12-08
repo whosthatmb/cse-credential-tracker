@@ -6,4 +6,13 @@ certs/
 *.mp4
 *.mov
 *.zip
+
+# Temporary editor files
+*.swp
+*.swo
+*~
+
+# Jenkins local testing environment
+ci-cd/test-environment/
+
 pers-notes/

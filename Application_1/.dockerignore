@@ -1,0 +1,20 @@
+# Exclude TLS certificates and private keys
+certs/
+**/*.key
+**/*.pem
+
+# Exclude application logs
+logs/
+**/*.log
+
+# Exclude Git metadata
+.git/
+
+# Exclude Python cache files
+__pycache__/
+**/__pycache__/
+**/*.pyc
+
+# Exclude sensitive environment files
+.env
+.env.*

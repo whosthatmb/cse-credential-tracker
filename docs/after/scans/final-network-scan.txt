@@ -1,0 +1,13 @@
+# Nmap 7.94SVN scan initiated Thu Dec  3 16:14:44 2026 as: nmap -sS -sV -p 80,443,5000,8443,9443 -oN docs/after/scans/final-network-scan.txt 127.0.0.1
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000060s latency).
+
+PORT     STATE  SERVICE        VERSION
+80/tcp   open   http           Apache httpd 2.4.58 ((Ubuntu))
+443/tcp  open   ssl/http       Apache httpd 2.4.58 ((Ubuntu))
+5000/tcp open   tcpwrapped
+8443/tcp open   ssl/http       nginx
+9443/tcp closed tungsten-https
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Thu Dec  3 16:14:56 2026 -- 1 IP address (1 host up) scanned in 12.55 seconds

@@ -26,8 +26,8 @@ logging.basicConfig(level=logging.INFO,
 ROTATION_PERIOD_DAYS = 90
 # In-memory registry of tracked credentials (PoC only)
 REGISTRY = {
-    "payments-api-key": {"value": os.environ["PAYMENTS_API_KEY"], "expires": date(2026, 12, 5)},
-    "partner-tls-cert": {"value": os.environ["PARTNER_TLS_CERT"], "expires": date(2026, 9, 20)},
+    "payments-api-key": {"value": os.environ["PAYMENTS_API_KEY"], "expires": date(2026, 12, 5), "status": "active"},
+    "partner-tls-cert": {"value": os.environ["PARTNER_TLS_CERT"], "expires": date(2026, 9, 20), "status": "active"},
 }
 
 def csrf_token():
@@ -53,7 +53,7 @@ app.jinja_env.globals['csrf_token'] = csrf_token
 def require_admin(view):
     def wrapped(*args, **kwargs):
         if not session.get('admin'):
-            audit('rotate', 'denied', kwargs.get('name'))
+            audit(view.__name__, 'denied', kwargs.get('name'))
             return jsonify({"error": "admin access required"}), 403
         return view(*args, **kwargs)
     wrapped.__name__ = view.__name__
@@ -90,12 +90,22 @@ def rotate(name):
 
     REGISTRY[name]["value"] = new_value
     REGISTRY[name]["expires"] = date.today() + timedelta(days=ROTATION_PERIOD_DAYS)
+    REGISTRY[name]["status"] = "active"
 
     audit('rotate', 'success', name)
 
     return jsonify({"status": "rotated", "name": name}), 200
 
+@app.route('/revoke/<name>', methods=['POST'])
+@require_admin
+def revoke(name):
+    if name not in REGISTRY:
+        audit('revoke', 'unknown_credential', name)
+        return jsonify({"error": "unknown credential"}), 404
 
+    REGISTRY[name]["status"] = "revoked"
+    audit('revoke', 'success', name)
+    return jsonify({"status": "revoked", "name": name}), 200
 #TODO - Need a way to actually revoke the old value at the downstream system when we rotate
 #@app.route('/revoke/<name>', methods=['POST'])
 #def revoke(name):

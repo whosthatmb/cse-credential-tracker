@@ -14,16 +14,22 @@
         <tr>
             <th>Name</th>
             <th>Expires</th>
+            <th>Status</th>
             <th>Action</th>
         </tr>
         {% for name, info in registry %}
         <tr>
             <td>{{ name }}</td>
             <td>{{ info.expires }}</td>
+            <td>{{ info.status }}</td>
             <td>
                 <form action="/rotate/{{ name }}" method="POST">
 		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="submit" value="Rotate">
+                </form>
+                <form action="/revoke/{{ name }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="submit" value="Revoke">
                 </form>
             </td>
         </tr>

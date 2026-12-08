@@ -11,9 +11,9 @@ Baseline = tag v0-baseline. Final = main at v1-final. Evidence is in docs/baseli
 | APP-04 (b) | In-memory store, lost on restart. | Unchanged. | Accepted, with timeline (database or vault before production) | Findings file, Decision column |
 | APP-05 | A forged X-Admin header gave full access. | The same forged header with a valid CSRF token returns 403 and is logged. | Fixed | APP-05-curl-bypass.png (before), APP-05-curl-after.png, APP-05-forged-valid-token.png |
 | APP-06 | The Rotate button always returned 403. | After login the same button returns rotated. | Fixed | APP-06-browser-403.png (before), APP-06-browser-after.png, APP-06-browser-anon-403.png |
-| APP-07 | No revoke route. | Not built. | Open, with timeline | Findings file |
+| APP-07 | No revoke route. | POST /revoke/<name>, admin only, CSRF-protected and audited. Credentials carry an active or revoked status, shown on the home page. | Fixed in the app (real provider integration accepted, with timeline) | APP-07-revoke-api.png, APP-07-revoke-ui.png |
 | APP-08 | No CSRF tokens. | Per-session token on every POST. Without a token 403, with a token 200. SameSite=Lax, Secure and HttpOnly cookie flags. | Fixed | APP-08-csrf-blocked.png, APP-08-cookie-flags.png |
-| APP-09 | Every log line showed the Nginx container address. | The real client address from X-Real-IP appears on every audit line. | Fixed | APP-02-denied-log.png |
+| APP-09 | Every log line showed the Nginx container address. | The real client address from X-Real-IP appears on every audit line. | Fixed | APP-01-02-log-evidence.png (before, proxy address), APP-02-denied-log.png (after) |
 | APP-10 | Secret was a SHA-256 hash of time.time(), a guessable input. | secrets.token_hex(32), 256 bits from the OS secure source. | Fixed | APP-10-container-check.png |
 | APP-11 | Expiry hard-coded to 1/1/2027 on every rotation. | Expiry is today plus a 90-day policy (an assumption). | Fixed | APP-03-11-after.png |
 | APP-12 | Flask binds to 0.0.0.0 (Bandit B104). | Unchanged, because Nginx must reach Flask. Port 5000 is exposed, not published. | Accepted, provisional | bandit-output.txt, docker compose ps |

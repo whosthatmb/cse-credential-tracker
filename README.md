@@ -29,44 +29,59 @@ After cloning the repository, navigate to:
 cd cse-credential-tracker/Application_1
 ```
 
-### 2. Generate local TLS certificates
+### 2. Generate TLS certificates and prepare runtime directories
 
 ```bash
-chmod +x generate-certs.sh
-./generate-certs.sh
+bash generate-certs.sh
 ```
 
-The script generates a self-signed TLS certificate and
-private key with appropriate permissions and Subject
-Alternative Name (SAN) entries for localhost and 127.0.0.1.
+The setup script:
+
+- Creates the Flask logging directory with UID/GID 10001.
+- Configures restricted logging directory permissions.
+- Generates a self-signed TLS certificate and private key.
+- Includes SAN entries for localhost and 127.0.0.1.
+- Configures certificate access through supplementary group 10002.
+- Restricts private key permissions to 640.
 
 Existing certificates will not be overwritten.
 
-Certificates and private keys are excluded from Git
-and the Docker build context.
+Certificates, private keys and application logs are excluded from Git and the Docker build context.
 
-### 3. Prepare the Flask log directory
+### 3. Configure environment variables
+
+Create the environment file without overwriting an existing configuration:
 
 ```bash
-mkdir -p logs
-sudo chown 10001:10001 logs
-sudo chmod 755 logs
+test -f .env || cp .env.example .env
+nano .env
 ```
 
-This allows the non-root Flask application user to
-create and write its application log file.
+Configure all four required environment variables:
+
+- FLASK_SECRET_KEY
+- ADMIN_PASSWORD_HASH
+- PAYMENTS_API_KEY
+- PARTNER_TLS_CERT
+
+Replace the example placeholders with appropriate values, including a valid administrator password hash.
+
+The .env file must never be committed to GitHub.
 
 ### 4. Build and start the application
 
 ```bash
-docker compose build
-docker compose up -d
+sudo docker compose up -d --build
 ```
+
+Sudo is used to avoid restricted build-context directory access issues when using the classic Docker builder.
+
+Flask and Nginx continue to run as non-root users inside their respective containers.
 
 ### 5. Verify container status
 
 ```bash
-docker compose ps
+sudo docker compose ps -a
 ```
 
 Both Flask and Nginx should be running.
@@ -74,30 +89,75 @@ Both Flask and Nginx should be running.
 ### 6. Verify HTTPS connectivity
 
 ```bash
-curl --cacert certs/nginx.crt -I https://localhost:8443
+curl --cacert certs/nginx.crt -s -o /dev/null -w 'HTTP status: %{http_code}\n' https://localhost:8443/
 ```
 
-The expected response is HTTP 200 OK with the
-configured HTTP security headers.
+The expected response is HTTP status 200.
 
 The application can be accessed at:
 
 https://localhost:8443
 
-A browser certificate warning may appear until the
-locally generated certificate is explicitly trusted.
+A browser certificate warning may appear until the locally generated certificate is explicitly trusted.
 
-### 7. View application logs
-
-```bash
-docker compose logs --tail=20 flask nginx
-```
-
-### 8. Stop the application
+### 7. Verify runtime permissions
 
 ```bash
-docker compose down
+sudo docker compose exec flask sh -c 'id; test -w /app/logs && echo "PASS: Logs writable"'
 ```
+
+```bash
+sudo docker compose exec nginx sh -c 'id; test -r /etc/nginx/certs/nginx.key && echo "PASS: Private key readable"; test ! -w /etc/nginx/certs/nginx.key && echo "PASS: Private key not writable"'
+```
+
+Flask should run as UID 10001 and Nginx as UID 101.
+
+### 8. View application logs
+
+```bash
+sudo docker compose logs --tail=20 flask nginx
+```
+
+### 9. Troubleshooting
+
+If Nginx fails to resolve the Flask upstream hostname during startup, recreate the application network and start Flask first:
+
+```bash
+sudo docker compose down
+sudo docker compose up -d flask
+```
+
+Wait until Flask is running, then execute:
+
+```bash
+sudo docker compose up -d nginx
+```
+
+Verify HTTPS connectivity again.
+
+### 10. Stop the application
+
+```bash
+sudo docker compose down
+```
+
+### Fresh Clone Verification
+
+On 8 December 2026, deployment was tested in a separate local checkout containing the combined infrastructure and application changes.
+
+Results:
+
+- Flask and Nginx images built successfully.
+- Both containers started successfully.
+- Flask created and wrote its application log.
+- Nginx successfully accessed its TLS private key.
+- Private key modification was prevented.
+- Both containers retained their non-root identities.
+- HTTPS returned HTTP 200 OK.
+- HTTP security headers remained enabled.
+
+Full application authentication and credential rotation testing are outside the scope of this infrastructure deployment verification.
+
 
 ## Infrastructure Security Controls
 

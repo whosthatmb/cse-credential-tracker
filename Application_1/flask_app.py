@@ -2,7 +2,7 @@ from datetime import date, timedelta
 import os
 import logging
 import secrets
-
+import time
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, abort, flash, send_from_directory
 from werkzeug.security import check_password_hash
 
@@ -39,7 +39,32 @@ def audit(action, outcome, credential=None):
     user = 'admin' if session.get('admin') else 'anonymous'
     ip = request.headers.get('X-Real-IP', request.remote_addr)
     app.logger.info(f"AUDIT user={user} ip={ip} action={action} credential={credential!r} outcome={outcome}")
+MAX_FAILURES = 3
+LOCKOUT_SECONDS = 900
+FAILURES = {}
 
+
+def client_ip():
+    return request.headers.get('X-Real-IP', request.remote_addr)
+
+
+def locked_out(ip):
+    entry = FAILURES.get(ip)
+    return bool(entry and entry['count'] >= MAX_FAILURES and time.time() < entry['until'])
+
+
+def record_failure(ip):
+    entry = FAILURES.get(ip, {'count': 0, 'until': 0})
+    if entry['count'] >= MAX_FAILURES and time.time() >= entry['until']:
+        entry = {'count': 0, 'until': 0}
+    entry['count'] += 1
+    if entry['count'] >= MAX_FAILURES:
+        entry['until'] = time.time() + LOCKOUT_SECONDS
+    FAILURES[ip] = entry
+
+
+def clear_failures(ip):
+    FAILURES.pop(ip, None)
 def done(message, payload):
     if request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
         flash(message)
@@ -82,11 +107,17 @@ def stylesheet():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        ip = client_ip()
+        if locked_out(ip):
+            audit('login', 'locked_out')
+            return render_template('login.html', error='Too many failed attempts. Try again later.'), 429
         if check_password_hash(ADMIN_PASSWORD_HASH, request.form.get('password', '')):
+            clear_failures(ip)
             session.clear()
             session['admin'] = True
             audit('login', 'success')
             return redirect(url_for('index'))
+        record_failure(ip)
         audit('login', 'failure')
         return render_template('login.html', error='Invalid password'), 401
     return render_template('login.html')

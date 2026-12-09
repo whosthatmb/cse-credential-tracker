@@ -26,6 +26,6 @@ input[type=submit].danger:hover{background:var(--bad);color:#fff;filter:none}
 .badge.revoked{background:#fee2e2;color:var(--bad)}
 .login{max-width:380px;margin:60px auto}
 label{display:block;font-weight:600;margin-bottom:6px}
-input[type=password]{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;font:inherit;margin-bottom:14px}
+input[type=password],input[type=text]{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;font:inherit;margin-bottom:14px}
 .error{color:var(--bad);margin:0 0 12px}
 .hint{color:var(--muted);font-size:.85rem;margin-top:16px}

@@ -2,12 +2,17 @@ from datetime import date, timedelta
 import os
 import logging
 import secrets
-
+import base64
+import hashlib
+import hmac
+import struct
+import time
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, abort, flash, send_from_directory
 from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
+TOTP_SECRET = os.environ["TOTP_SECRET"]
 app.config.update(
     SESSION_COOKIE_SECURE=True,
     SESSION_COOKIE_HTTPONLY=True,
@@ -39,13 +44,55 @@ def audit(action, outcome, credential=None):
     user = 'admin' if session.get('admin') else 'anonymous'
     ip = request.headers.get('X-Real-IP', request.remote_addr)
     app.logger.info(f"AUDIT user={user} ip={ip} action={action} credential={credential!r} outcome={outcome}")
+MAX_FAILURES = 3
+LOCKOUT_SECONDS = 900
+FAILURES = {}
 
+
+def client_ip():
+    return request.headers.get('X-Real-IP', request.remote_addr)
+
+
+def locked_out(ip):
+    entry = FAILURES.get(ip)
+    return bool(entry and entry['count'] >= MAX_FAILURES and time.time() < entry['until'])
+
+
+def record_failure(ip):
+    entry = FAILURES.get(ip, {'count': 0, 'until': 0})
+    if entry['count'] >= MAX_FAILURES and time.time() >= entry['until']:
+        entry = {'count': 0, 'until': 0}
+    entry['count'] += 1
+    if entry['count'] >= MAX_FAILURES:
+        entry['until'] = time.time() + LOCKOUT_SECONDS
+    FAILURES[ip] = entry
+
+
+def clear_failures(ip):
+    FAILURES.pop(ip, None)
 def done(message, payload):
     if request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
         flash(message)
         return redirect(url_for('index'))
     return jsonify(payload), 200
+LAST_TOTP = {'counter': 0}
 
+
+def totp(secret, counter):
+    key = base64.b32decode(secret, casefold=True)
+    digest = hmac.new(key, struct.pack('>Q', counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    return '{:06d}'.format(value % 1000000)
+
+
+def verify_totp(code):
+    now = int(time.time() // 30)
+    for counter in (now - 1, now, now + 1):
+        if counter > LAST_TOTP['counter'] and hmac.compare_digest(totp(TOTP_SECRET, counter), code):
+            LAST_TOTP['counter'] = counter
+            return True
+    return False
 @app.before_request
 def check_csrf():
     if request.method == 'POST':
@@ -82,14 +129,44 @@ def stylesheet():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        ip = client_ip()
+        if locked_out(ip):
+            audit('login', 'locked_out')
+            return render_template('login.html', error='Too many failed attempts. Try again later.'), 429
         if check_password_hash(ADMIN_PASSWORD_HASH, request.form.get('password', '')):
             session.clear()
-            session['admin'] = True
-            audit('login', 'success')
-            return redirect(url_for('index'))
+            session['mfa_pending'] = time.time()
+            audit('login', 'password_ok')
+            return redirect(url_for('mfa'))
+        record_failure(ip)
         audit('login', 'failure')
         return render_template('login.html', error='Invalid password'), 401
     return render_template('login.html')
+
+@app.route('/mfa', methods=['GET', 'POST'])
+def mfa():
+    started = session.get('mfa_pending')
+    if not started or time.time() - started > 300:
+        session.pop('mfa_pending', None)
+        flash('Please log in again.')
+        return redirect(url_for('login'))
+    if request.method == 'POST':
+        ip = client_ip()
+        if locked_out(ip):
+            audit('mfa', 'locked_out')
+            return render_template('mfa.html', error='Too many failed attempts. Try again later.'), 429
+        code = request.form.get('code', '').strip()
+        if code.isascii() and code.isdigit() and verify_totp(code):
+            clear_failures(ip)
+            session.clear()
+            session['admin'] = True
+            audit('mfa', 'success')
+            return redirect(url_for('index'))
+        record_failure(ip)
+        audit('mfa', 'failure')
+        return render_template('mfa.html', error='Invalid code'), 401
+    return render_template('mfa.html')
+
 
 @app.route('/logout', methods=['POST'])
 def logout():

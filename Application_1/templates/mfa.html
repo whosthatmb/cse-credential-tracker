@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verification code</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1>Credential Rotation Tracker</h1>
+        <a href="/login">Start again</a>
+    </header>
+    <main>
+        <div class="card login">
+            <h2>Two-factor code</h2>
+            {% if error %}<p class="error">{{ error }}</p>{% endif %}
+            <form action="/mfa" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="code">6-digit code from your authenticator app</label>
+                <input type="text" id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                <input type="submit" value="Verify">
+            </form>
+        </div>
+    </main>
+</body>
+</html>
